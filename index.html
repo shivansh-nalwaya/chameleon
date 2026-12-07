@@ -367,7 +367,7 @@
 		/* ---------- Round ---------- */
 		function startRound() {
 			state.round = drawWord();
-			state.chameleon = rand(2, state.totalPlayers); // Player 1 is never the chameleon
+			state.chameleon = rand(1, state.totalPlayers);
 			state.starter = rand(1, state.totalPlayers);
 			state.currentPlayer = 1;
 			state.roundNumber++;
