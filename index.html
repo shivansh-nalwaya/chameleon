@@ -32,7 +32,7 @@
 			<div id="word" class="text-2xl"></div>
 			<div id="gameControls" class="space-y-4">
 				<button onclick="nextPlayer()" id="nextBtn"
-					class="p-4 cursor-pointer font-semibold text-2xl text-white bg-yellow-500 hover:bg-yellow-600 focus:ring-4 focus:ring-yellow-300 rounded-lg transition-colors">
+					class="hidden p-4 cursor-pointer font-semibold text-2xl text-white bg-yellow-500 hover:bg-yellow-600 focus:ring-4 focus:ring-yellow-300 rounded-lg transition-colors">
 					Pass to Player 1
 				</button>
 			</div>
@@ -105,8 +105,8 @@
 			return;
 		}
 
-		// Update button text
-		document.getElementById('nextBtn').innerHTML = `Pass to Player ${currentPlayer}`;
+		// Hide next button until the word is shown
+		document.getElementById('nextBtn').classList.add('hidden');
 
 		// Show word button for current player
 		document.getElementById('word').innerHTML = `
@@ -137,6 +137,7 @@
 
 		// Update button to continue to next player
 		document.getElementById('nextBtn').innerHTML = `Continue to Next Player`;
+		document.getElementById('nextBtn').classList.remove('hidden');
 	}
 
 	function revealResults() {
