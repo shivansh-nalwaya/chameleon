@@ -3,170 +3,358 @@
 
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<meta name="theme-color" content="#0b1f1a">
 	<title>Chameleon</title>
 	<script src="https://unpkg.com/@tailwindcss/browser@4"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js"
-		integrity="sha512-WFN04846sdKMIP5LKNphMaWzU7YpMyCU245etK3g/2ARYbPK9Ub18eG+ljU96qKRCWh+quCY7yefSmlkQw1ANQ=="
-		crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #0b1f1a;
+			--accent: #34d399;
+			--danger: #fb7185;
+		}
+
+		html,
+		body {
+			font-family: 'Outfit', system-ui, sans-serif;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		body {
+			background:
+				radial-gradient(60rem 40rem at 10% -10%, rgba(52, 211, 153, .22), transparent 60%),
+				radial-gradient(50rem 40rem at 110% 110%, rgba(56, 189, 248, .18), transparent 60%),
+				var(--bg);
+		}
+
+		.glass {
+			background: rgba(255, 255, 255, .06);
+			border: 1px solid rgba(255, 255, 255, .1);
+			backdrop-filter: blur(14px);
+			-webkit-backdrop-filter: blur(14px);
+		}
+
+		.screen {
+			animation: enter .35s cubic-bezier(.2, .8, .2, 1);
+		}
+
+		@keyframes enter {
+			from {
+				opacity: 0;
+				transform: translateY(12px) scale(.98);
+			}
+
+			to {
+				opacity: 1;
+				transform: none;
+			}
+		}
+
+		.btn {
+			transition: transform .12s ease, filter .2s ease, background-color .2s ease;
+		}
+
+		.btn:active {
+			transform: scale(.97);
+		}
+
+		.btn-primary {
+			background: linear-gradient(135deg, #34d399, #10b981);
+			color: #04221a;
+			box-shadow: 0 10px 30px -10px rgba(16, 185, 129, .7);
+		}
+
+		.btn-primary:hover {
+			filter: brightness(1.08);
+		}
+
+		/* Flip card */
+		.flip {
+			perspective: 1200px;
+		}
+
+		.flip-inner {
+			position: relative;
+			transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+			transform-style: preserve-3d;
+		}
+
+		.flip.flipped .flip-inner {
+			transform: rotateY(180deg);
+		}
+
+		.face {
+			position: absolute;
+			inset: 0;
+			backface-visibility: hidden;
+			-webkit-backface-visibility: hidden;
+		}
+
+		.face.back {
+			transform: rotateY(180deg);
+		}
+
+		.pulse-ring {
+			animation: pulse 2s ease-out infinite;
+		}
+
+		@keyframes pulse {
+			0% {
+				box-shadow: 0 0 0 0 rgba(52, 211, 153, .45);
+			}
+
+			100% {
+				box-shadow: 0 0 0 22px rgba(52, 211, 153, 0);
+			}
+		}
+
+		.float {
+			animation: float 4s ease-in-out infinite;
+		}
+
+		@keyframes float {
+
+			0%,
+			100% {
+				transform: translateY(0) rotate(-4deg);
+			}
+
+			50% {
+				transform: translateY(-8px) rotate(4deg);
+			}
+		}
+	</style>
 </head>
 
-<body class="min-h-[100svh] flex justify-center items-center bg-gradient-to-br from-blue-50 to-indigo-100">
-	<div id="gameContainer" class="text-center max-w-md mx-auto p-8">
-		<!-- Initial Setup Screen -->
-		<div id="setupScreen" class="space-y-6">
-			<h1 class="text-4xl font-bold text-gray-800 mb-8">Chameleon Game</h1>
-			<div class="space-y-4">
-				<label for="playerCount" class="block text-xl font-semibold text-gray-700">Number of Players:</label>
-				<input type="number" id="playerCount" min="3" max="10" value="4"
-					class="w-full p-3 text-xl border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none">
-				<button onclick="startGame()"
-					class="w-full p-4 cursor-pointer font-semibold text-2xl text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 rounded-lg transition-colors">
-					Start Game
-				</button>
-			</div>
-		</div>
+<body class="min-h-[100svh] text-white antialiased">
+	<main class="min-h-[100svh] flex flex-col items-center justify-center px-5 py-8">
+		<div id="app" class="w-full max-w-sm"></div>
+	</main>
 
-		<!-- Game Screen -->
-		<div id="gameScreen" class="hidden space-y-6">
-			<div id="word" class="text-2xl"></div>
-			<div id="gameControls" class="space-y-4">
-				<button onclick="nextPlayer()" id="nextBtn"
-					class="hidden p-4 cursor-pointer font-semibold text-2xl text-white bg-yellow-500 hover:bg-yellow-600 focus:ring-4 focus:ring-yellow-300 rounded-lg transition-colors">
-					Pass to Player 1
-				</button>
-			</div>
-		</div>
+	<script>
+		const words = [
+			{ word: "Bark", meaning: "कुत्ते का भौंकना, पेड़ की छाल" },
+			{ word: "Watch", meaning: "घड़ी, देखना / निगरानी करना" },
+			{ word: "Spring", meaning: "वसंत, उछाल / झरना" },
+			{ word: "Crane", meaning: "सारस पक्षी, क्रेन मशीन" },
+			{ word: "Bolt", meaning: "पेच, बिजली की गड़गड़ाहट" },
+		];
 
-		<!-- Round End Screen -->
-		<div id="roundEndScreen" class="hidden space-y-6">
-			<div class="text-3xl text-center font-semibold text-gray-800">
-				Round Over
-			</div>
-			<div id="reveal" class="space-y-4">
-				<button onclick="revealResults()"
-					class="p-4 cursor-pointer font-semibold text-2xl text-white bg-green-500 hover:bg-green-600 focus:ring-4 focus:ring-green-300 rounded-lg transition-colors">
-					Reveal Results
-				</button>
-			</div>
-			<button onclick="newRound()"
-				class="p-4 cursor-pointer font-semibold text-xl text-white bg-purple-600 hover:bg-purple-700 focus:ring-4 focus:ring-purple-300 rounded-lg transition-colors">
-				New Round
-			</button>
-		</div>
-	</div>
+		const MIN_PLAYERS = 3;
+		const MAX_PLAYERS = 10;
+
+		const state = {
+			totalPlayers: parseInt(localStorage.getItem('chameleon.players')) || 4,
+			currentPlayer: 1,
+			chameleon: 2,
+			round: null,
+			lastWordIndex: -1,
+			starter: 1,
+			roundNumber: 0,
+		};
+
+		const app = document.getElementById('app');
+		const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+		function render(html) {
+			app.innerHTML = `<div class="screen">${html}</div>`;
+		}
+
+		function progressDots() {
+			let dots = '';
+			for (let i = 1; i <= state.totalPlayers; i++) {
+				const cls = i < state.currentPlayer
+					? 'bg-emerald-400 w-2'
+					: i === state.currentPlayer
+						? 'bg-white w-6'
+						: 'bg-white/20 w-2';
+				dots += `<span class="h-2 rounded-full transition-all ${cls}"></span>`;
+			}
+			return `<div class="flex justify-center gap-1.5 mb-8">${dots}</div>`;
+		}
+
+		/* ---------- Setup ---------- */
+		function showSetup() {
+			render(`
+				<div class="text-center">
+					<div class="text-7xl float inline-block mb-4">🦎</div>
+					<h1 class="text-5xl font-extrabold tracking-tight">Chameleon</h1>
+					<p class="text-white/60 mt-2 mb-10">One of you doesn't know the word. Find them.</p>
+
+					<div class="glass rounded-3xl p-6 mb-6">
+						<div class="text-sm uppercase tracking-widest text-white/50 font-semibold mb-4">Players</div>
+						<div class="flex items-center justify-between">
+							<button onclick="changePlayers(-1)" aria-label="Fewer players"
+								class="btn w-14 h-14 rounded-2xl glass text-3xl font-bold disabled:opacity-30"
+								${state.totalPlayers <= MIN_PLAYERS ? 'disabled' : ''}>−</button>
+							<div class="text-6xl font-extrabold tabular-nums w-24">${state.totalPlayers}</div>
+							<button onclick="changePlayers(1)" aria-label="More players"
+								class="btn w-14 h-14 rounded-2xl glass text-3xl font-bold disabled:opacity-30"
+								${state.totalPlayers >= MAX_PLAYERS ? 'disabled' : ''}>+</button>
+						</div>
+					</div>
+
+					<button onclick="startRound()" class="btn btn-primary w-full py-5 rounded-2xl text-2xl font-bold">
+						Start Game
+					</button>
+
+					<details class="mt-8 text-left glass rounded-2xl px-5 py-4 text-white/70">
+						<summary class="cursor-pointer font-semibold text-white/90">How to play</summary>
+						<ol class="list-decimal ml-5 mt-3 space-y-2 text-sm leading-relaxed">
+							<li>Pass the phone around. Each player privately peeks at their card.</li>
+							<li>Everyone sees the secret word — except the <b class="text-rose-300">Chameleon</b>.</li>
+							<li>Take turns saying one clue word related to the secret word.</li>
+							<li>Vote on who the Chameleon is. If caught, they get one guess at the word to steal the win.</li>
+						</ol>
+					</details>
+				</div>
+			`);
+		}
+
+		function changePlayers(delta) {
+			state.totalPlayers = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, state.totalPlayers + delta));
+			localStorage.setItem('chameleon.players', state.totalPlayers);
+			showSetup();
+		}
+
+		/* ---------- Round ---------- */
+		function startRound() {
+			let idx;
+			do {
+				idx = rand(0, words.length - 1);
+			} while (words.length > 1 && idx === state.lastWordIndex);
+			state.lastWordIndex = idx;
+			state.round = words[idx];
+			state.chameleon = rand(2, state.totalPlayers); // Player 1 is never the chameleon
+			state.starter = rand(1, state.totalPlayers);
+			state.currentPlayer = 1;
+			state.roundNumber++;
+			showHandoff();
+		}
+
+		function showHandoff() {
+			const p = state.currentPlayer;
+			render(`
+				<div class="text-center">
+					${progressDots()}
+					<p class="text-white/50 uppercase tracking-widest text-sm font-semibold">Pass the phone to</p>
+					<h2 class="text-6xl font-extrabold mt-2 mb-10">Player ${p}</h2>
+
+					<div class="flip w-full aspect-[3/4] cursor-pointer select-none" id="card" onclick="flipCard()">
+						<div class="flip-inner w-full h-full">
+							<div class="face glass rounded-3xl flex flex-col items-center justify-center gap-6">
+								<div class="w-24 h-24 rounded-full bg-emerald-400/15 flex items-center justify-center text-5xl pulse-ring">👆</div>
+								<div class="text-2xl font-semibold">Tap to reveal</div>
+								<div class="text-white/50 text-sm px-8">Make sure nobody else is looking</div>
+							</div>
+							<div class="face back rounded-3xl" id="cardBack"></div>
+						</div>
+					</div>
+
+					<div id="afterReveal" class="mt-6 h-16"></div>
+				</div>
+			`);
+		}
+
+		function flipCard() {
+			const card = document.getElementById('card');
+			if (card.classList.contains('flipped')) return;
+
+			const isChameleon = state.currentPlayer === state.chameleon;
+			const back = document.getElementById('cardBack');
+
+			if (isChameleon) {
+				back.className = 'face back rounded-3xl flex flex-col items-center justify-center p-8 bg-gradient-to-br from-rose-500 to-fuchsia-700 shadow-2xl shadow-rose-900/50';
+				back.innerHTML = `
+					<div class="text-7xl mb-4">🦎</div>
+					<div class="text-sm uppercase tracking-widest text-white/70 font-semibold">You are the</div>
+					<div class="text-4xl font-extrabold mt-1 mb-6">CHAMELEON</div>
+					<p class="text-white/85 leading-relaxed">Blend in. Listen to the clues and try to figure out the secret word.</p>
+				`;
+			} else {
+				back.className = 'face back rounded-3xl flex flex-col items-center justify-center p-8 bg-gradient-to-br from-emerald-400 to-teal-600 text-emerald-950 shadow-2xl shadow-emerald-900/50';
+				back.innerHTML = `
+					<div class="text-sm uppercase tracking-widest font-semibold opacity-70">The secret word is</div>
+					<div class="text-6xl font-extrabold my-4 break-words">${state.round.word}</div>
+					<div class="text-lg font-medium opacity-80 mb-6">${state.round.meaning}</div>
+					<p class="text-sm opacity-75 leading-relaxed">Give a clue that proves you know it — without making it too obvious.</p>
+				`;
+			}
+
+			card.classList.add('flipped');
+
+			const isLast = state.currentPlayer >= state.totalPlayers;
+			setTimeout(() => {
+				document.getElementById('afterReveal').innerHTML = `
+					<button onclick="nextPlayer()" class="btn screen w-full py-5 rounded-2xl text-xl font-bold bg-white text-gray-900 hover:bg-white/90">
+						${isLast ? 'Hide & start the round' : `Hide & pass to Player ${state.currentPlayer + 1}`}
+					</button>
+				`;
+			}, 450);
+		}
+
+		function nextPlayer() {
+			state.currentPlayer++;
+			if (state.currentPlayer > state.totalPlayers) {
+				showDiscussion();
+			} else {
+				showHandoff();
+			}
+		}
+
+		/* ---------- Discussion & results ---------- */
+		function showDiscussion() {
+			render(`
+				<div class="text-center">
+					<div class="text-6xl mb-4">🗣️</div>
+					<h2 class="text-4xl font-extrabold">Everyone's ready</h2>
+					<p class="text-white/60 mt-2 mb-8">Go around once, one clue each. Then vote.</p>
+
+					<div class="glass rounded-3xl p-6 mb-6">
+						<div class="text-sm uppercase tracking-widest text-white/50 font-semibold">First clue from</div>
+						<div class="text-5xl font-extrabold text-emerald-300 mt-2">Player ${state.starter}</div>
+					</div>
+
+					<button onclick="showResults()" class="btn btn-primary w-full py-5 rounded-2xl text-xl font-bold">
+						Voted? Reveal the Chameleon
+					</button>
+				</div>
+			`);
+		}
+
+		function showResults() {
+			render(`
+				<div class="text-center">
+					<p class="text-white/50 uppercase tracking-widest text-sm font-semibold">Round ${state.roundNumber}</p>
+					<h2 class="text-4xl font-extrabold mt-1 mb-8">The reveal</h2>
+
+					<div class="rounded-3xl p-7 mb-4 bg-gradient-to-br from-rose-500 to-fuchsia-700 shadow-2xl shadow-rose-900/50">
+						<div class="text-5xl mb-2">🦎</div>
+						<div class="text-sm uppercase tracking-widest text-white/70 font-semibold">The Chameleon was</div>
+						<div class="text-5xl font-extrabold mt-1">Player ${state.chameleon}</div>
+					</div>
+
+					<div class="glass rounded-3xl p-6 mb-8">
+						<div class="text-sm uppercase tracking-widest text-white/50 font-semibold">The word was</div>
+						<div class="text-4xl font-extrabold text-emerald-300 mt-1">${state.round.word}</div>
+						<div class="text-white/60 mt-1">${state.round.meaning}</div>
+					</div>
+
+					<button onclick="startRound()" class="btn btn-primary w-full py-5 rounded-2xl text-xl font-bold mb-3">
+						Play another round
+					</button>
+					<button onclick="showSetup()" class="btn w-full py-4 rounded-2xl text-lg font-semibold glass hover:bg-white/10">
+						Change players
+					</button>
+				</div>
+			`);
+		}
+
+		showSetup();
+	</script>
 </body>
-
-<script>
-	let currentPlayer = 0;
-	let totalPlayers = 4;
-	let chameleon = 1;
-	let roundWord = "";
-	let gameStarted = false;
-
-	const words = [
-		"Bark – (कुत्ते का भौंकना, पेड़ की छाल)",
-		"Watch – (घड़ी, देखना / निगरानी करना)",
-		"Spring – (वसंत, उछाल / झरना)",
-		"Crane – (सारस पक्षी, क्रेन मशीन)",
-		"Bolt – (पेच, बिजली की गड़गड़ाहट)",
-	];
-
-	function startGame() {
-		const playerCountInput = document.getElementById('playerCount');
-		totalPlayers = parseInt(playerCountInput.value);
-
-		if (totalPlayers < 3 || totalPlayers > 10) {
-			alert('Please enter a number between 3 and 10 players.');
-			return;
-		}
-
-		// Initialize game
-		currentPlayer = 0;
-		chameleon = _.random(2, totalPlayers); // First player (player 1) is never chameleon
-		roundWord = words[_.random(words.length - 1)];
-		gameStarted = true;
-
-		// Hide setup, show game
-		document.getElementById('setupScreen').classList.add('hidden');
-		document.getElementById('gameScreen').classList.remove('hidden');
-
-		// Start with first player
-		nextPlayer();
-	}
-
-	function nextPlayer() {
-		currentPlayer++;
-
-		if (currentPlayer > totalPlayers) {
-			// Round is over
-			document.getElementById('gameScreen').classList.add('hidden');
-			document.getElementById('roundEndScreen').classList.remove('hidden');
-			return;
-		}
-
-		// Hide next button until the word is shown
-		document.getElementById('nextBtn').classList.add('hidden');
-
-		// Show word button for current player
-		document.getElementById('word').innerHTML = `
-			<div class="mb-6">
-				<h2 class="text-2xl font-bold text-gray-800 mb-4">Player ${currentPlayer}'s Turn</h2>
-				<button onclick="showWord()" class="p-4 cursor-pointer font-semibold text-2xl text-white bg-green-500 hover:bg-green-600 focus:ring-4 focus:ring-green-300 rounded-lg transition-colors">
-					Show Word
-				</button>
-			</div>
-		`;
-	}
-
-	function showWord() {
-		const isChameleon = currentPlayer === chameleon;
-		const wordToShow = isChameleon ? "CHAMELEON" : roundWord;
-
-		document.getElementById('word').innerHTML = `
-			<div class="mb-6">
-				<h2 class="text-2xl font-bold text-gray-800 mb-4">Player ${currentPlayer}</h2>
-				<div class="text-3xl font-bold text-center p-6 bg-white rounded-lg shadow-lg border-2 ${isChameleon ? 'border-red-500' : 'border-green-500'}">
-					${wordToShow}
-				</div>
-				<p class="text-lg text-gray-600 mt-4">
-					${isChameleon ? 'You are the CHAMELEON! Try to blend in and guess the word.' : 'Describe this word without saying it directly.'}
-				</p>
-			</div>
-		`;
-
-		// Update button to continue to next player
-		document.getElementById('nextBtn').innerHTML = `Continue to Next Player`;
-		document.getElementById('nextBtn').classList.remove('hidden');
-	}
-
-	function revealResults() {
-		document.getElementById('reveal').innerHTML = `
-			<div class="space-y-4 p-6 bg-white rounded-lg shadow-lg">
-				<div class="text-2xl font-bold text-gray-800">Round Results</div>
-				<div class="text-xl">
-					<span class="font-semibold">Word:</span> ${roundWord}
-				</div>
-				<div class="text-xl">
-					<span class="font-semibold">Chameleon:</span> Player ${chameleon}
-				</div>
-			</div>
-		`;
-	}
-
-	function newRound() {
-		// Reset game state
-		currentPlayer = 0;
-		chameleon = _.random(2, totalPlayers); // First player (player 1) is never chameleon
-		roundWord = words[_.random(words.length - 1)];
-
-		// Show game screen
-		document.getElementById('roundEndScreen').classList.add('hidden');
-		document.getElementById('gameScreen').classList.remove('hidden');
-
-		// Start new round
-		nextPlayer();
-	}
-</script>
 
 </html>
