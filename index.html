@@ -279,7 +279,7 @@
 						: 'bg-white/20 w-2';
 				dots += `<span class="h-2 rounded-full transition-all ${cls}"></span>`;
 			}
-			return `<div class="flex justify-center gap-1.5 mb-8">${dots}</div>`;
+			return `<div class="flex justify-center gap-1.5 mb-5">${dots}</div>`;
 		}
 
 		/* ---------- Setup ---------- */
@@ -377,12 +377,14 @@
 		function showHandoff() {
 			const p = state.currentPlayer;
 			render(`
-				<div class="text-center">
-					${progressDots()}
-					<p class="text-white/50 uppercase tracking-widest text-sm font-semibold">Pass the phone to</p>
-					<h2 class="text-6xl font-extrabold mt-2 mb-10">Player ${p}</h2>
+				<div class="text-center flex flex-col h-[calc(100svh-4rem)] max-h-[48rem]">
+					<div class="shrink-0">
+						${progressDots()}
+						<p class="text-white/50 uppercase tracking-widest text-xs font-semibold">Pass the phone to</p>
+						<h2 class="text-4xl font-extrabold mt-1 mb-5">Player ${p}</h2>
+					</div>
 
-					<div class="flip w-full aspect-[3/4] cursor-pointer select-none" id="card" onclick="flipCard()">
+					<div class="flip w-full flex-1 min-h-0 cursor-pointer select-none" id="card" onclick="flipCard()">
 						<div class="flip-inner w-full h-full">
 							<div class="face glass rounded-3xl flex flex-col items-center justify-center gap-6">
 								<div class="w-24 h-24 rounded-full bg-emerald-400/15 flex items-center justify-center text-5xl pulse-ring">👆</div>
@@ -393,7 +395,7 @@
 						</div>
 					</div>
 
-					<div id="afterReveal" class="mt-6 h-16"></div>
+					<div id="afterReveal" class="shrink-0 mt-5 h-16 pb-[env(safe-area-inset-bottom)]"></div>
 				</div>
 			`);
 		}
